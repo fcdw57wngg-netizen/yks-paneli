@@ -1,0 +1,1142 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>11. Sınıf & YKS Çalışma ve Gelişim Takip Paneli</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+    input[type="number"] { -moz-appearance: textfield; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden pb-24 transition-colors">
+
+  <!-- Üst Sabit Header -->
+  <header id="appHeader" class="sticky top-0 z-30 border-b backdrop-blur-md bg-slate-950/90 border-slate-800">
+    <div class="max-w-xl mx-auto px-4 py-3">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md text-[10px] font-bold bg-indigo-600 text-white">11. SINIF • YKS</span>
+            <h1 class="text-sm sm:text-base font-extrabold tracking-tight truncate">Çalışma & Gelişim Paneli</h1>
+          </div>
+          <p id="headerDateText" class="text-[11px] truncate mt-0.5 text-slate-400"></p>
+        </div>
+
+        <button id="themeToggleBtn" type="button" aria-label="Tema değiştir"
+          class="w-10 h-10 rounded-xl border border-slate-800 bg-slate-900 text-amber-400 flex items-center justify-center shrink-0">
+          <i data-lucide="sun" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <!-- Tarih Gezgini -->
+      <div class="flex items-center justify-between gap-2 mt-2.5">
+        <button id="prevDayBtn" type="button" aria-label="Önceki gün"
+          class="p-2 rounded-lg border border-slate-800 bg-slate-900 min-w-[38px] min-h-[38px] flex items-center justify-center">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i>
+        </button>
+
+        <div class="flex items-center gap-2">
+          <input id="datePickerInput" type="date"
+            class="rounded-lg border border-slate-700 bg-slate-950 text-slate-100 px-2.5 py-1.5 text-xs font-semibold min-h-[38px]" />
+          <button id="todayJumpBtn" type="button"
+            class="hidden text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-400 min-h-[38px]">
+            Bugün
+          </button>
+        </div>
+
+        <button id="nextDayBtn" type="button" aria-label="Sonraki gün"
+          class="p-2 rounded-lg border border-slate-800 bg-slate-900 min-w-[38px] min-h-[38px] flex items-center justify-center">
+          <i data-lucide="chevron-right" class="w-4 h-4"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Ana İçerik -->
+  <main id="mainContent" class="max-w-xl mx-auto px-4 pt-4"></main>
+
+  <!-- Toast Bildirimi -->
+  <div id="toastEl" class="hidden fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-full bg-slate-900 text-white text-xs font-semibold shadow-xl border border-slate-700 whitespace-nowrap"></div>
+
+  <!-- Sıfırlama Onay Modalı -->
+  <div id="resetModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div id="resetModalCard" class="w-full max-w-sm rounded-2xl border border-slate-800 bg-slate-900 p-5">
+      <h3 class="text-base font-bold mb-1.5">Tüm Veriler Sıfırlansın mı?</h3>
+      <p class="text-xs mb-4 text-slate-400">Tüm günlere ait tikler, soru sayıları ve "anladım / anlamadım" notların silinecek.</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="cancelResetBtn" type="button" class="min-h-[44px] rounded-xl border border-slate-700 hover:bg-slate-800 text-xs font-semibold">Vazgeç</button>
+        <button id="confirmResetBtn" type="button" class="min-h-[44px] rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-semibold">Evet, Sıfırla</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Alt Sabit Navigasyon -->
+  <nav id="bottomNav" class="fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-md bg-slate-950/90 border-slate-800">
+    <div class="max-w-xl mx-auto grid grid-cols-4 gap-1 px-2 py-1.5">
+      <button type="button" data-tab="today" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[52px] text-indigo-400 bg-indigo-500/10">
+        <i data-lucide="clock" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Bugün</span>
+      </button>
+      <button type="button" data-tab="subjects" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[52px] text-slate-400">
+        <i data-lucide="book-open" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Dersler</span>
+      </button>
+      <button type="button" data-tab="analytics" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[52px] text-slate-400">
+        <i data-lucide="bar-chart-3" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Analiz</span>
+      </button>
+      <button type="button" data-tab="history" class="nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[52px] text-slate-400">
+        <i data-lucide="history" class="w-5 h-5 mb-0.5"></i>
+        <span class="text-[11px] font-semibold">Geçmiş</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    // =========================================================================
+    // SABİTLER & ŞABLONLAR
+    // =========================================================================
+    const STORAGE_KEY = 'yks_11_takip_paneli_v1';
+
+    const SUBJECTS = [
+      { id: 'paragraf', name: 'Paragraf', dailyQuestionTarget: 20, hasTopicTarget: false, isCoreDailyTarget: true, color: '#6366f1' },
+      { id: 'dil_bilgisi', name: 'Dil Bilgisi', dailyQuestionTarget: 20, hasTopicTarget: false, isCoreDailyTarget: true, color: '#8b5cf6' },
+      { id: 'cografya', name: 'Coğrafya', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: true, color: '#10b981' },
+      { id: 'tarih', name: 'Tarih', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: true, color: '#f59e0b' },
+      { id: 'matematik', name: 'Matematik', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: true, color: '#3b82f6' },
+      { id: 'biyoloji', name: 'Biyoloji', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: false, color: '#22c55e' },
+      { id: 'kimya', name: 'Kimya', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: false, color: '#ec4899' },
+      { id: 'fizik', name: 'Fizik', dailyQuestionTarget: 20, hasTopicTarget: true, isCoreDailyTarget: false, color: '#06b6d4' }
+    ];
+
+    const WEEKDAY_AYT_BLOCKS = [
+      { id: 'wd_wakeup', time: '05:30', endTime: '05:35', title: '05:30 Uyanış & Hazırlık', subtitle: 'Güne erken başlangıç rutini', type: 'routine', subjectId: null },
+      { id: 'wd_paragraf', time: '05:35', endTime: '06:00', title: 'Paragraf', subtitle: 'Hedef: 20 soru', type: 'study', subjectId: 'paragraf' },
+      { id: 'wd_dil_bilgisi', time: '06:00', endTime: '06:30', title: 'Dil Bilgisi', subtitle: 'Hedef: 20 soru', type: 'study', subjectId: 'dil_bilgisi' },
+      { id: 'wd_school_gap', time: '06:30', endTime: '17:00', title: 'Okul & Gündüz Arası', subtitle: 'Okul dersleri ve öğleden sonra geçişi', type: 'break', subjectId: null },
+      { id: 'wd_cog_tarih', time: '17:00', endTime: '19:00', title: 'Coğrafya / Tarih', subtitle: "Konu anlatımı + 20'şer soru", type: 'study', subjectId: 'cografya' },
+      { id: 'wd_matematik', time: '19:00', endTime: '20:30', title: 'Matematik', subtitle: 'Konu anlatımı + 20 soru', type: 'study', subjectId: 'matematik' },
+      { id: 'wd_bos_zaman', time: '20:30', endTime: '22:30', title: 'Boş Zaman', subtitle: 'Dinlenme, serbest zaman & ertesi güne hazırlık', type: 'break', subjectId: null },
+      { id: 'wd_uyku', time: '22:30', endTime: '23:30', title: 'Uyku Aralığı (22:30 - 23:30)', subtitle: 'Minimum 22:30, maksimum 23:30 uyku disiplini', type: 'routine', subjectId: null }
+    ];
+
+    const WEEKEND_TYT_BLOCKS = [
+      { id: 'we_wakeup', time: '05:30', endTime: '05:35', title: '05:30 Uyanış & Hazırlık', subtitle: 'Hafta sonu TYT maratonuna başlangıç', type: 'routine', subjectId: null },
+      { id: 'we_paragraf', time: '05:35', endTime: '06:00', title: 'Paragraf', subtitle: 'Hedef: 20 soru', type: 'study', subjectId: 'paragraf' },
+      { id: 'we_dil_bilgisi', time: '06:00', endTime: '07:30', title: 'Dil Bilgisi', subtitle: 'Hedef: 20 soru', type: 'study', subjectId: 'dil_bilgisi' },
+      { id: 'we_matematik', time: '07:30', endTime: '09:30', title: 'Matematik', subtitle: 'Konu anlatımı + 20 soru', type: 'study', subjectId: 'matematik' },
+      { id: 'we_cografya', time: '09:30', endTime: '11:00', title: 'Coğrafya', subtitle: 'Konu anlatımı + 20 soru', type: 'study', subjectId: 'cografya' },
+      { id: 'we_tarih', time: '11:00', endTime: '12:00', title: 'Tarih', subtitle: 'Konu anlatımı + 20 soru', type: 'study', subjectId: 'tarih' },
+      { id: 'we_dinlenme', time: '12:00', endTime: '13:00', title: 'Dinlenme', subtitle: 'Öğle arası, yemek ve zihin dinlendirme', type: 'break', subjectId: null },
+      { id: 'we_biyoloji', time: '13:00', endTime: '14:45', title: 'Biyoloji', subtitle: 'TYT Fen bloğu — Konu & soru', type: 'study', subjectId: 'biyoloji' },
+      { id: 'we_kimya', time: '14:45', endTime: '16:30', title: 'Kimya', subtitle: 'TYT Fen bloğu — Konu & soru', type: 'study', subjectId: 'kimya' },
+      { id: 'we_fizik', time: '16:30', endTime: '18:00', title: 'Fizik', subtitle: 'TYT Fen bloğu — Konu & soru', type: 'study', subjectId: 'fizik' },
+      { id: 'we_bitis', time: '18:00', endTime: '22:30', title: '18:00 Bitiş & Serbest Zaman', subtitle: 'Program tamamlandı — Akşam dinlenmesi', type: 'finish', subjectId: null },
+      { id: 'we_uyku', time: '22:30', endTime: '23:30', title: 'Uyku Aralığı (22:30 - 23:30)', subtitle: 'Minimum 22:30, maksimum 23:30 uyku disiplini', type: 'routine', subjectId: null }
+    ];
+
+    // =========================================================================
+    // YARDIMCI FONKSİYONLAR
+    // =========================================================================
+    function getTodayISO() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDefaultModeForDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const day = new Date(y, m - 1, d).getDay();
+      return (day === 0 || day === 6) ? 'weekend' : 'weekday';
+    }
+
+    function formatTurkishDate(dateStr) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const months = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+      const days = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+      return `${d} ${months[dt.getMonth()]} ${y}, ${days[dt.getDay()]}`;
+    }
+
+    function formatShortDate(dateStr) {
+      const [, m, d] = dateStr.split('-').map(Number);
+      const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+      return `${d} ${months[m - 1]}`;
+    }
+
+    function shiftDate(dateStr, delta) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const dt = new Date(y, m - 1, d + delta);
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function timeToMinutes(hhmm) {
+      if (!hhmm || !hhmm.includes(':')) return null;
+      const [h, m] = hhmm.split(':').map(Number);
+      return (Number.isNaN(h) || Number.isNaN(m)) ? null : h * 60 + m;
+    }
+
+    function esc(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function calculateSleepScore(wakeTime, sleepTime) {
+      let wakeScore = null, sleepScore = null;
+      let wakeStatus = 'Belirlenmedi', sleepStatus = 'Belirlenmedi';
+
+      if (wakeTime) {
+        const wMin = timeToMinutes(wakeTime);
+        if (wMin !== null) {
+          const diff = Math.abs(wMin - 330);
+          if (diff <= 10) {
+            wakeScore = 100;
+            wakeStatus = 'Tam Hedefte (05:30)';
+          } else {
+            wakeScore = Math.max(0, Math.round(100 - ((diff - 10) / 15) * 12));
+            wakeStatus = wMin < 330 ? `${diff} dk erken` : `${diff} dk geç`;
+          }
+        }
+      }
+
+      if (sleepTime) {
+        let sMin = timeToMinutes(sleepTime);
+        if (sMin !== null) {
+          if (sMin < 360) sMin += 1440;
+          if (sMin >= 1350 && sMin <= 1410) {
+            sleepScore = 100;
+            sleepStatus = 'İdeal Aralıkta (22:30-23:30)';
+          } else if (sMin < 1350) {
+            const diff = 1350 - sMin;
+            sleepScore = Math.max(40, Math.round(100 - (diff / 15) * 10));
+            sleepStatus = `${diff} dk erken`;
+          } else {
+            const diff = sMin - 1410;
+            sleepScore = Math.max(0, Math.round(100 - (diff / 15) * 15));
+            sleepStatus = `${diff} dk geç`;
+          }
+        }
+      }
+
+      let overall = 0;
+      if (wakeScore !== null && sleepScore !== null) overall = Math.round((wakeScore + sleepScore) / 2);
+      else if (wakeScore !== null) overall = wakeScore;
+      else if (sleepScore !== null) overall = sleepScore;
+
+      return { overall, wakeScore, sleepScore, wakeStatus, sleepStatus };
+    }
+
+    function createEmptyDayRecord(dateStr) {
+      const subjects = {};
+      SUBJECTS.forEach(s => {
+        subjects[s.id] = {
+          topicStudied: false, topicName: '', solved: 0, correct: 0, wrong: 0,
+          understoodNote: '', notUnderstoodNote: '', freeNote: ''
+        };
+      });
+      return {
+        date: dateStr,
+        mode: getDefaultModeForDate(dateStr),
+        completedBlocks: {},
+        wakeTime: '05:30',
+        sleepTime: '23:00',
+        subjects
+      };
+    }
+
+    function computeDayMetrics(dayRecord) {
+      const blocks = dayRecord.mode === 'weekday' ? WEEKDAY_AYT_BLOCKS : WEEKEND_TYT_BLOCKS;
+      const totalBlocks = blocks.length;
+      const completedCount = blocks.filter(b => dayRecord.completedBlocks && dayRecord.completedBlocks[b.id]).length;
+      const scheduleCompliance = totalBlocks > 0 ? Math.round((completedCount / totalBlocks) * 100) : 0;
+
+      let targetPointsTotal = 0, targetPointsEarned = 0;
+      let coreSolvedTotal = 0, totalSolvedAll = 0, totalCorrectAll = 0, totalWrongAll = 0;
+
+      SUBJECTS.forEach(subj => {
+        const rec = (dayRecord.subjects && dayRecord.subjects[subj.id]) || {};
+        const solved = Number(rec.solved) || 0;
+        const correct = Number(rec.correct) || 0;
+        const wrong = Number(rec.wrong) || 0;
+        totalSolvedAll += solved;
+        totalCorrectAll += correct;
+        totalWrongAll += wrong;
+
+        if (subj.isCoreDailyTarget) {
+          coreSolvedTotal += solved;
+          targetPointsTotal += 1;
+          targetPointsEarned += Math.min(1, solved / subj.dailyQuestionTarget);
+          if (subj.hasTopicTarget) {
+            targetPointsTotal += 1;
+            targetPointsEarned += rec.topicStudied ? 1 : 0;
+          }
+        }
+      });
+
+      const targetCompliance = targetPointsTotal > 0 ? Math.round((targetPointsEarned / targetPointsTotal) * 100) : 0;
+      const sleepMetrics = calculateSleepScore(dayRecord.wakeTime, dayRecord.sleepTime);
+      const answered = Math.max(totalSolvedAll, totalCorrectAll + totalWrongAll);
+      const accuracy = totalSolvedAll > 0 && answered > 0 ? Math.round((totalCorrectAll / answered) * 100) : 0;
+      const net = Math.max(0, totalCorrectAll - totalWrongAll / 4);
+
+      return {
+        totalBlocks, completedCount, scheduleCompliance, targetCompliance,
+        coreSolvedTotal, coreSolvedTarget: 100, totalSolvedAll, totalCorrectAll, totalWrongAll,
+        net: Number(net.toFixed(2)), accuracy, sleepMetrics
+      };
+    }
+
+    // =========================================================================
+    // DURUM YÖNETİMİ
+    // =========================================================================
+    const todayISO = getTodayISO();
+    let state = {
+      days: { [todayISO]: createEmptyDayRecord(todayISO) },
+      theme: 'dark',
+      selectedDate: todayISO,
+      activeTab: 'today',
+      expandedSubjectId: 'paragraf',
+      compareDate: shiftDate(todayISO, -1)
+    };
+
+    let chartInstances = { trend: null, bar: null };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.days) state.days = parsed.days;
+            if (parsed.theme === 'light' || parsed.theme === 'dark') state.theme = parsed.theme;
+          }
+        }
+      } catch (e) {}
+      if (!state.days[state.selectedDate]) {
+        state.days[state.selectedDate] = createEmptyDayRecord(state.selectedDate);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ days: state.days, theme: state.theme }));
+      } catch (e) {}
+    }
+
+    function getCurrentDay() {
+      if (!state.days[state.selectedDate]) {
+        state.days[state.selectedDate] = createEmptyDayRecord(state.selectedDate);
+      }
+      return state.days[state.selectedDate];
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toastEl');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function applyTheme() {
+      const html = document.documentElement;
+      const isDark = state.theme === 'dark';
+      html.classList.toggle('dark', isDark);
+      document.body.className = isDark
+        ? 'bg-slate-950 text-slate-100 min-h-screen overflow-x-hidden pb-24 transition-colors'
+        : 'bg-slate-50 text-slate-900 min-h-screen overflow-x-hidden pb-24 transition-colors';
+
+      const header = document.getElementById('appHeader');
+      header.className = isDark
+        ? 'sticky top-0 z-30 border-b backdrop-blur-md bg-slate-950/90 border-slate-800'
+        : 'sticky top-0 z-30 border-b backdrop-blur-md bg-white/90 border-slate-200';
+
+      const nav = document.getElementById('bottomNav');
+      nav.className = isDark
+        ? 'fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-md bg-slate-950/90 border-slate-800'
+        : 'fixed bottom-0 inset-x-0 z-40 border-t backdrop-blur-md bg-white/95 border-slate-200';
+
+      const themeBtn = document.getElementById('themeToggleBtn');
+      themeBtn.className = isDark
+        ? 'w-10 h-10 rounded-xl border border-slate-800 bg-slate-900 text-amber-400 flex items-center justify-center shrink-0'
+        : 'w-10 h-10 rounded-xl border border-slate-200 bg-slate-100 text-slate-700 flex items-center justify-center shrink-0';
+      themeBtn.innerHTML = isDark ? '<i data-lucide="sun" class="w-4 h-4"></i>' : '<i data-lucide="moon" class="w-4 h-4"></i>';
+
+      const dateInput = document.getElementById('datePickerInput');
+      dateInput.className = isDark
+        ? 'rounded-lg border border-slate-700 bg-slate-950 text-slate-100 px-2.5 py-1.5 text-xs font-semibold min-h-[38px]'
+        : 'rounded-lg border border-slate-300 bg-slate-50 text-slate-900 px-2.5 py-1.5 text-xs font-semibold min-h-[38px]';
+
+      const prevBtn = document.getElementById('prevDayBtn');
+      const nextBtn = document.getElementById('nextDayBtn');
+      const navArrowCls = isDark
+        ? 'p-2 rounded-lg border border-slate-800 bg-slate-900 min-w-[38px] min-h-[38px] flex items-center justify-center'
+        : 'p-2 rounded-lg border border-slate-200 bg-slate-50 min-w-[38px] min-h-[38px] flex items-center justify-center';
+      prevBtn.className = navArrowCls;
+      nextBtn.className = navArrowCls;
+    }
+
+    function computeAnalytics() {
+      const sortedDates = Object.keys(state.days).sort();
+      const historySeries = sortedDates.map(dStr => {
+        const rec = state.days[dStr];
+        const m = computeDayMetrics(rec);
+        return {
+          date: dStr,
+          label: formatShortDate(dStr),
+          schedulePct: m.scheduleCompliance,
+          targetPct: m.targetCompliance,
+          sleepPct: m.sleepMetrics.overall,
+          solved: m.totalSolvedAll,
+          correct: m.totalCorrectAll,
+          wrong: m.totalWrongAll
+        };
+      });
+
+      const subjectStats = SUBJECTS.map(subj => {
+        let solved = 0, correct = 0, wrong = 0, struggleCount = 0;
+        const struggleNotes = [];
+        sortedDates.forEach(dStr => {
+          const sRec = state.days[dStr]?.subjects?.[subj.id];
+          if (!sRec) return;
+          solved += Number(sRec.solved) || 0;
+          correct += Number(sRec.correct) || 0;
+          wrong += Number(sRec.wrong) || 0;
+
+          const nu = (sRec.notUnderstoodNote || '').trim();
+          const fn = (sRec.freeNote || '').trim();
+          if (nu) {
+            struggleCount += 1;
+            struggleNotes.push({ date: dStr, subjectName: subj.name, topicName: sRec.topicName || '', text: nu });
+          } else if (fn && /(anlamadım|anlayamadım|zorlandım|eksik|karıştırdım|takıldım|yapamadım)/i.test(fn)) {
+            struggleCount += 1;
+            struggleNotes.push({ date: dStr, subjectName: subj.name, topicName: sRec.topicName || '', text: fn });
+          }
+        });
+
+        const answered = correct + wrong;
+        const accuracy = answered > 0 ? Math.round((correct / answered) * 100) : null;
+        let priorityScore = 0;
+        if (accuracy !== null && accuracy < 75) priorityScore += (75 - accuracy) * 1.4;
+        priorityScore += struggleCount * 18;
+        if (subj.isCoreDailyTarget && solved < sortedDates.length * 15) priorityScore += 15;
+
+        return { ...subj, solved, correct, wrong, accuracy, struggleCount, struggleNotes, priorityScore: Math.round(priorityScore) };
+      });
+
+      const allStruggles = subjectStats.flatMap(s => s.struggleNotes).sort((a, b) => b.date.localeCompare(a.date));
+      const prioritySubjects = [...subjectStats]
+        .filter(s => s.solved > 0 || s.struggleCount > 0 || s.isCoreDailyTarget)
+        .sort((a, b) => b.priorityScore - a.priorityScore)
+        .slice(0, 3);
+
+      const n = historySeries.length;
+      const avgSchedule = n > 0 ? Math.round(historySeries.reduce((a, x) => a + x.schedulePct, 0) / n) : 0;
+      const avgTarget = n > 0 ? Math.round(historySeries.reduce((a, x) => a + x.targetPct, 0) / n) : 0;
+      const totalSolvedPeriod = historySeries.reduce((a, x) => a + x.solved, 0);
+
+      return { sortedDates, historySeries, subjectStats, allStruggles, prioritySubjects, avgSchedule, avgTarget, totalSolvedPeriod };
+    }
+
+    function generateSampleHistory() {
+      const offsets = [-5, -4, -3, -2, -1, 0];
+      const sampleTopics = {
+        paragraf: ['Ana Düşünce & Yardımcı Düşünce', 'Paragraf Yapısı', 'Sözel Mantık'],
+        dil_bilgisi: ['Sözcükte Yapı', 'Fiilimsiler', 'Cümlenin Ögeleri'],
+        cografya: ['Türkiye İklimi', 'İç Kuvvetler', 'Nüfus ve Yerleşme'],
+        tarih: ['Beylikten Devlete Osmanlı', 'Dünya Gücü Osmanlı', 'İlk Türk İslam Devletleri'],
+        matematik: ['Trigonometri - Birim Çember', 'Analitik Geometri', 'Fonksiyonlarda Uygulamalar'],
+        biyoloji: ['Hücre Bölünmeleri', 'Ekosistem Ekolojisi'],
+        kimya: ['Mol Kavramı', 'Kimyasal Tepkimeler'],
+        fizik: ['Hareket ve Kuvvet', 'Elektrik Akımı']
+      };
+      const sampleStruggles = {
+        matematik: ['Trigonometrik denklemlerde kök bulma kısmını anlamadım, tekrar çözmem gerek.'],
+        cografya: ['İklim tiplerinde yağış rejimlerini ayırt etmekte zorlandım, anlamadım.'],
+        dil_bilgisi: ['Ek fiil ile çekimli fiil ayrımında 3 soruda takıldım, anlamadım.'],
+        fizik: ['Elektrik devrelerinde eşdeğer direnç bulmayı anlamadım, video tekrar lazım.']
+      };
+
+      offsets.forEach((offset, idx) => {
+        const dStr = shiftDate(todayISO, offset);
+        const rec = createEmptyDayRecord(dStr);
+        const blocks = rec.mode === 'weekday' ? WEEKDAY_AYT_BLOCKS : WEEKEND_TYT_BLOCKS;
+        const isToday = offset === 0;
+        const ratio = isToday ? 0.4 : 0.65 + (idx % 3) * 0.12;
+        blocks.forEach((b, bIdx) => { if (bIdx < Math.floor(blocks.length * ratio)) rec.completedBlocks[b.id] = true; });
+        rec.wakeTime = offset % 2 === 0 ? '05:30' : '05:40';
+        rec.sleepTime = offset % 3 === 0 ? '23:15' : offset % 2 === 0 ? '22:50' : '23:45';
+
+        const activeIds = rec.mode === 'weekday'
+          ? ['paragraf', 'dil_bilgisi', 'cografya', 'tarih', 'matematik']
+          : ['paragraf', 'dil_bilgisi', 'matematik', 'cografya', 'tarih', 'biyoloji', 'kimya', 'fizik'];
+
+        activeIds.forEach((sid, sIdx) => {
+          if (isToday && sIdx > 1) return;
+          const solved = sid === 'matematik' ? 18 + (idx % 4) : 20;
+          const wrong = sid === 'matematik' ? 5 - (idx % 3) : 2 + (idx % 3);
+          const correct = Math.max(0, solved - wrong);
+          const tArr = sampleTopics[sid] || ['Genel Tekrar'];
+          const sArr = sampleStruggles[sid] || [];
+          rec.subjects[sid] = {
+            topicStudied: SUBJECTS.find(x => x.id === sid)?.hasTopicTarget ? idx % 4 !== 0 : false,
+            topicName: tArr[idx % tArr.length],
+            solved, correct, wrong,
+            understoodNote: `${tArr[idx % tArr.length]} temel kavramlarını anladım.`,
+            notUnderstoodNote: (sArr.length > 0 && idx % 2 === 0) ? sArr[0] : '',
+            freeNote: idx % 2 === 1 ? 'Süre tutarak çözdüm.' : ''
+          };
+        });
+        state.days[dStr] = rec;
+      });
+      saveState();
+      showToast('6 günlük örnek veri yüklendi');
+      render();
+    }
+
+    // =========================================================================
+    // RENDER FONKSİYONU
+    // =========================================================================
+    function render() {
+      applyTheme();
+      const isDark = state.theme === 'dark';
+      const cardCls = isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200 shadow-sm';
+      const subtleCls = isDark ? 'bg-slate-800/60' : 'bg-slate-100';
+      const mutedCls = isDark ? 'text-slate-400' : 'text-slate-500';
+      const inputCls = isDark ? 'bg-slate-950 border-slate-700 text-slate-100 placeholder-slate-500' : 'bg-slate-50 border-slate-300 text-slate-900 placeholder-slate-400';
+
+      document.getElementById('headerDateText').textContent = formatTurkishDate(state.selectedDate);
+      document.getElementById('datePickerInput').value = state.selectedDate;
+      document.getElementById('todayJumpBtn').classList.toggle('hidden', state.selectedDate === todayISO);
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-1.5 rounded-xl min-h-[52px] transition-all ${
+          active ? 'text-indigo-400 bg-indigo-500/10' : `${mutedCls}`
+        }`;
+      });
+
+      const currentDay = getCurrentDay();
+      const blocks = currentDay.mode === 'weekday' ? WEEKDAY_AYT_BLOCKS : WEEKEND_TYT_BLOCKS;
+      const metrics = computeDayMetrics(currentDay);
+      const nextBlock = blocks.find(b => !currentDay.completedBlocks[b.id]) || null;
+      const main = document.getElementById('mainContent');
+
+      if (chartInstances.trend) { chartInstances.trend.destroy(); chartInstances.trend = null; }
+      if (chartInstances.bar) { chartInstances.bar.destroy(); chartInstances.bar = null; }
+
+      if (state.activeTab === 'today') {
+        const nextBlockHtml = nextBlock ? `
+          <div class="rounded-2xl border p-4 ${isDark ? 'bg-gradient-to-br from-indigo-950/90 via-slate-900 to-slate-900 border-indigo-500/40' : 'bg-gradient-to-br from-indigo-50 via-white to-white border-indigo-200 shadow-sm'}">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 mb-1.5">
+                  <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-500/20 text-indigo-400 border border-indigo-500/30">SIRADAKİ ADIM</span>
+                  <span class="text-xs font-mono font-semibold text-indigo-400">${nextBlock.time} – ${nextBlock.endTime}</span>
+                </div>
+                <h2 class="text-lg font-bold tracking-tight truncate">${esc(nextBlock.title)}</h2>
+                <p class="text-xs mt-0.5 ${mutedCls}">${esc(nextBlock.subtitle)}</p>
+              </div>
+              <button type="button" data-action="toggle-block" data-id="${nextBlock.id}"
+                class="shrink-0 min-h-[44px] px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold flex items-center gap-1.5 shadow-lg shadow-indigo-600/25">
+                <i data-lucide="check" class="w-4 h-4"></i> Tamamla
+              </button>
+            </div>
+            ${nextBlock.subjectId ? `
+              <div class="mt-3 pt-3 border-t border-indigo-500/20 flex items-center justify-between gap-2">
+                <span class="text-xs ${mutedCls}">Bugün çözülen: <strong>${currentDay.subjects[nextBlock.subjectId]?.solved || 0} soru</strong></span>
+                <button type="button" data-action="goto-subject" data-id="${nextBlock.subjectId}" class="text-xs font-semibold text-indigo-400 flex items-center gap-1">
+                  Ders Kaydına Git <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            ` : ''}
+          </div>
+        ` : `
+          <div class="rounded-2xl border p-4 flex items-center gap-3 ${isDark ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-200' : 'bg-emerald-50 border-emerald-200 text-emerald-900'}">
+            <i data-lucide="award" class="w-8 h-8 text-emerald-400 shrink-0"></i>
+            <div>
+              <h3 class="font-bold text-sm">Bugünkü Tüm Bloklar Tamamlandı!</h3>
+              <p class="text-xs opacity-80">Ders kayıtlarından soru ve not girişlerini kontrol edebilirsin.</p>
+            </div>
+          </div>
+        `;
+
+        const coreHtml = SUBJECTS.filter(s => s.isCoreDailyTarget).map(subj => {
+          const rec = currentDay.subjects[subj.id] || {};
+          const solved = Number(rec.solved) || 0;
+          const pct = Math.min(100, Math.round((solved / subj.dailyQuestionTarget) * 100));
+          return `
+            <div data-action="goto-subject" data-id="${subj.id}" class="p-2.5 rounded-xl border cursor-pointer ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+              <div class="flex items-center justify-between gap-2 mb-1.5">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-xs font-bold truncate">${subj.name}</span>
+                  ${subj.hasTopicTarget ? `<span class="text-[10px] px-1.5 py-0.5 rounded-md font-medium ${rec.topicStudied ? 'bg-emerald-500/20 text-emerald-400' : isDark ? 'bg-slate-800 text-slate-400' : 'bg-slate-200 text-slate-600'}">${rec.topicStudied ? 'Konu ✓' : 'Konu Bekliyor'}</span>` : ''}
+                </div>
+                <span class="text-xs font-mono font-semibold shrink-0">${solved}/${subj.dailyQuestionTarget} soru</span>
+              </div>
+              <div class="w-full h-1.5 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}">
+                <div class="h-full rounded-full" style="width:${pct}%;background-color:${subj.color}"></div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        const blocksHtml = blocks.map(b => {
+          const done = !!currentDay.completedBlocks[b.id];
+          const isNext = nextBlock && nextBlock.id === b.id;
+          const isBreak = b.type === 'break' || b.type === 'finish';
+          return `
+            <div class="flex items-center gap-3 p-3 rounded-xl border ${done ? (isDark ? 'bg-emerald-950/20 border-emerald-500/30 opacity-75' : 'bg-emerald-50/70 border-emerald-200 opacity-80') : isNext ? (isDark ? 'bg-indigo-950/30 border-indigo-500/50' : 'bg-indigo-50/70 border-indigo-300') : (isDark ? 'bg-slate-950/50 border-slate-800' : 'bg-slate-50 border-slate-200')}">
+              <button type="button" data-action="toggle-block" data-id="${b.id}" class="shrink-0 w-11 h-11 rounded-xl flex items-center justify-center">
+                ${done ? '<i data-lucide="check-circle-2" class="w-7 h-7 text-emerald-500"></i>' : `<i data-lucide="circle" class="w-7 h-7 ${isNext ? 'text-indigo-400' : mutedCls}"></i>`}
+              </button>
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md ${isBreak ? (isDark ? 'bg-amber-500/15 text-amber-300' : 'bg-amber-100 text-amber-800') : (isDark ? 'bg-slate-800 text-slate-200' : 'bg-slate-200 text-slate-800')}">${b.time}</span>
+                  <span class="text-sm font-bold truncate ${done ? 'line-through opacity-70' : ''}">${esc(b.title)}</span>
+                </div>
+                <p class="text-xs mt-0.5 truncate ${mutedCls}">${esc(b.subtitle)}</p>
+              </div>
+              ${b.subjectId ? `<button type="button" data-action="goto-subject" data-id="${b.subjectId}" class="shrink-0 p-2.5 rounded-xl border min-h-[44px] min-w-[44px] flex items-center justify-center ${isDark ? 'border-slate-700 text-slate-300' : 'border-slate-300 text-slate-700'}"><i data-lucide="edit-3" class="w-4 h-4"></i></button>` : ''}
+            </div>
+          `;
+        }).join('');
+
+        main.innerHTML = `
+          <div class="space-y-4">
+            <div class="rounded-2xl border p-3 ${cardCls}">
+              <div class="flex items-center justify-between gap-2 mb-2.5">
+                <span class="text-xs font-semibold uppercase tracking-wider text-indigo-400">Gün Programı Modu</span>
+                <span class="text-[11px] ${mutedCls}">Otomatik: ${getDefaultModeForDate(state.selectedDate) === 'weekday' ? 'Hafta İçi' : 'Hafta Sonu'}</span>
+              </div>
+              <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl ${subtleCls}">
+                <button type="button" data-action="set-mode" data-mode="weekday" class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold min-h-[44px] ${currentDay.mode === 'weekday' ? 'bg-indigo-600 text-white shadow-md' : mutedCls}">Hafta İçi (AYT)</button>
+                <button type="button" data-action="set-mode" data-mode="weekend" class="py-2.5 px-3 rounded-lg text-xs sm:text-sm font-semibold min-h-[44px] ${currentDay.mode === 'weekend' ? 'bg-emerald-600 text-white shadow-md' : mutedCls}">Hafta Sonu (TYT)</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2.5">
+              <div class="rounded-2xl border p-3.5 ${cardCls}">
+                <span class="text-xs font-medium ${mutedCls} block mb-1.5">Program</span>
+                <div class="flex items-baseline justify-between mb-2"><span class="text-xl font-bold">%${metrics.scheduleCompliance}</span><span class="text-[10px] ${mutedCls}">${metrics.completedCount}/${metrics.totalBlocks}</span></div>
+                <div class="w-full h-2 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}"><div class="h-full bg-indigo-500" style="width:${metrics.scheduleCompliance}%"></div></div>
+              </div>
+              <div class="rounded-2xl border p-3.5 ${cardCls}">
+                <span class="text-xs font-medium ${mutedCls} block mb-1.5">Hedef</span>
+                <div class="flex items-baseline justify-between mb-2"><span class="text-xl font-bold">%${metrics.targetCompliance}</span><span class="text-[10px] ${mutedCls}">${metrics.coreSolvedTotal}/100</span></div>
+                <div class="w-full h-2 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}"><div class="h-full bg-emerald-500" style="width:${metrics.targetCompliance}%"></div></div>
+              </div>
+              <div class="rounded-2xl border p-3.5 ${cardCls}">
+                <span class="text-xs font-medium ${mutedCls} block mb-1.5">Uyku</span>
+                <div class="flex items-baseline justify-between mb-2"><span class="text-xl font-bold">%${metrics.sleepMetrics.overall}</span><span class="text-[10px] ${mutedCls}">${esc(currentDay.sleepTime)}</span></div>
+                <div class="w-full h-2 rounded-full overflow-hidden ${isDark ? 'bg-slate-800' : 'bg-slate-200'}"><div class="h-full bg-violet-500" style="width:${metrics.sleepMetrics.overall}%"></div></div>
+              </div>
+            </div>
+
+            ${nextBlockHtml}
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <div class="flex items-center justify-between gap-2 mb-3">
+                <h3 class="text-sm font-bold flex items-center gap-2"><i data-lucide="alarm-clock" class="w-4 h-4 text-violet-400"></i> Uyku & Uyanış Düzeni</h3>
+                <span class="text-[11px] font-medium px-2 py-0.5 rounded-full bg-violet-500/15 text-violet-400">05:30 / 22:30–23:30</span>
+              </div>
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label class="block text-[11px] font-medium mb-1 ${mutedCls}">Uyanış (Hedef 05:30)</label>
+                  <input id="wakeTimeInput" type="time" value="${esc(currentDay.wakeTime || '05:30')}" class="w-full rounded-xl border px-3 py-2 text-sm font-semibold min-h-[44px] ${inputCls}" />
+                  <span class="block text-[11px] mt-1 ${mutedCls}">${esc(metrics.sleepMetrics.wakeStatus)}</span>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium mb-1 ${mutedCls}">Uyku (22:30 – 23:30)</label>
+                  <input id="sleepTimeInput" type="time" value="${esc(currentDay.sleepTime || '23:00')}" class="w-full rounded-xl border px-3 py-2 text-sm font-semibold min-h-[44px] ${inputCls}" />
+                  <span class="block text-[11px] mt-1 ${mutedCls}">${esc(metrics.sleepMetrics.sleepStatus)}</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold">Günlük Temel Hedefler (100 Soru + 3 Konu)</h3>
+                <span class="text-xs font-bold text-emerald-400">%${metrics.targetCompliance}</span>
+              </div>
+              <div class="space-y-2.5">${coreHtml}</div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold">${currentDay.mode === 'weekday' ? 'Hafta İçi (AYT) Akışı' : 'Hafta Sonu (TYT) Akışı'}</h3>
+                <span class="text-xs ${mutedCls}">${metrics.completedCount}/${metrics.totalBlocks}</span>
+              </div>
+              <div class="space-y-2">${blocksHtml}</div>
+            </div>
+          </div>
+        `;
+      } else if (state.activeTab === 'subjects') {
+        const listHtml = SUBJECTS.map(subj => {
+          const rec = currentDay.subjects[subj.id] || {};
+          const isOpen = state.expandedSubjectId === subj.id;
+          const solved = Number(rec.solved) || 0;
+          const correct = Number(rec.correct) || 0;
+          const wrong = Number(rec.wrong) || 0;
+          const net = Math.max(0, correct - wrong / 4);
+          const answered = correct + wrong;
+          const acc = answered > 0 ? Math.round((correct / answered) * 100) : null;
+
+          return `
+            <div class="rounded-2xl border overflow-hidden ${cardCls}">
+              <button type="button" data-action="toggle-subject" data-id="${subj.id}" class="w-full p-4 flex items-center justify-between gap-2 text-left min-h-[60px]">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="w-3 h-3 rounded-full shrink-0" style="background-color:${subj.color}"></span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="font-bold text-sm">${subj.name}</span>
+                      ${subj.isCoreDailyTarget ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-400 font-semibold">Günlük Hedef</span>' : ''}
+                      ${rec.notUnderstoodNote && rec.notUnderstoodNote.trim() ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-500/20 text-rose-400 font-semibold">Eksik Not</span>' : ''}
+                    </div>
+                    <p class="text-xs mt-0.5 truncate ${mutedCls}">${rec.topicName ? esc(rec.topicName) : 'Konu adı girilmedi'}</p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-3 shrink-0">
+                  <div class="text-right">
+                    <span class="text-sm font-bold block">${solved} <span class="text-xs font-normal ${mutedCls}">soru</span></span>
+                    ${acc !== null ? `<span class="text-[11px] font-semibold text-emerald-400">%${acc} D (${net.toFixed(1)} net)</span>` : ''}
+                  </div>
+                  <i data-lucide="chevron-right" class="w-5 h-5 ${isOpen ? 'rotate-90' : ''} ${mutedCls}"></i>
+                </div>
+              </button>
+
+              ${isOpen ? `
+                <div class="px-4 pb-4 pt-2 border-t space-y-4 ${isDark ? 'border-slate-800' : 'border-slate-200'}">
+                  <button type="button" data-action="toggle-topic" data-id="${subj.id}" class="w-full flex items-center justify-between p-3 rounded-xl border min-h-[44px] ${rec.topicStudied ? (isDark ? 'bg-emerald-950/30 border-emerald-500/40 text-emerald-300' : 'bg-emerald-50 border-emerald-300 text-emerald-800') : (isDark ? 'bg-slate-950/60 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-200 text-slate-700')}">
+                    <span class="text-xs font-semibold">${subj.hasTopicTarget ? 'Konu Anlatımı Tamamlandı (Günlük Hedef)' : 'Konu Tekrarı / Özeti Yapıldı'}</span>
+                    ${rec.topicStudied ? '<i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-500"></i>' : `<i data-lucide="circle" class="w-5 h-5 ${mutedCls}"></i>`}
+                  </button>
+
+                  <div>
+                    <label class="block text-[11px] font-medium mb-1 ${mutedCls}">Çalışılan Konu / Başlık</label>
+                    <input type="text" data-subj-input="${subj.id}" data-field="topicName" value="${esc(rec.topicName)}" placeholder="Örn: ${subj.name} konusu..." class="w-full rounded-xl border px-3 py-2.5 text-sm min-h-[44px] ${inputCls}" />
+                  </div>
+
+                  <div class="grid grid-cols-3 gap-2">
+                    ${[
+                      { key: 'solved', label: 'Çözülen', color: 'text-indigo-400' },
+                      { key: 'correct', label: 'Doğru', color: 'text-emerald-400' },
+                      { key: 'wrong', label: 'Yanlış', color: 'text-rose-400' }
+                    ].map(f => `
+                      <div class="rounded-xl border p-2.5 text-center ${isDark ? 'bg-slate-950/70 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+                        <span class="block text-[11px] font-semibold mb-1 ${f.color}">${f.label}</span>
+                        <input type="number" min="0" inputmode="numeric" data-subj-num="${subj.id}" data-field="${f.key}" value="${rec[f.key] || 0}" class="w-full text-center text-base font-bold rounded-lg py-1 mb-1.5 border ${inputCls}" />
+                        <div class="flex items-center justify-center gap-1">
+                          <button type="button" data-action="adj-num" data-id="${subj.id}" data-field="${f.key}" data-delta="-1" class="w-8 h-8 rounded-lg flex items-center justify-center border ${isDark ? 'border-slate-700' : 'border-slate-300'}">-</button>
+                          <button type="button" data-action="adj-num" data-id="${subj.id}" data-field="${f.key}" data-delta="5" class="px-2 h-8 rounded-lg text-xs font-bold border ${isDark ? 'border-slate-700' : 'border-slate-300'}">+5</button>
+                        </div>
+                      </div>
+                    `).join('')}
+                  </div>
+
+                  <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs ${mutedCls}">Hedef: ${subj.dailyQuestionTarget} soru • Net: <strong>${net.toFixed(2)}</strong></span>
+                    <button type="button" data-action="set-target-q" data-id="${subj.id}" data-val="${subj.dailyQuestionTarget}" class="text-xs font-semibold px-3 py-1.5 rounded-lg bg-indigo-500/15 text-indigo-400">Hedefe Eşitle (${subj.dailyQuestionTarget})</button>
+                  </div>
+
+                  <div>
+                    <label class="block text-xs font-semibold text-emerald-400 mb-1">Şunu Anladım (Kavradıklarım)</label>
+                    <textarea rows="2" data-subj-input="${subj.id}" data-field="understoodNote" placeholder="Neleri net şekilde anladın?" class="w-full rounded-xl border px-3 py-2 text-sm resize-none ${inputCls}">${esc(rec.understoodNote)}</textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-rose-400 mb-1">Bunu Anlamadım / Eksik Kalanlar</label>
+                    <textarea rows="2" data-subj-input="${subj.id}" data-field="notUnderstoodNote" placeholder="Takıldığın veya anlamadığın noktalar..." class="w-full rounded-xl border px-3 py-2 text-sm resize-none ${inputCls}">${esc(rec.notUnderstoodNote)}</textarea>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold mb-1 ${mutedCls}">Serbest Ders Notu</label>
+                    <textarea rows="2" data-subj-input="${subj.id}" data-field="freeNote" placeholder="Süre, kaynak adı veya notlar..." class="w-full rounded-xl border px-3 py-2 text-sm resize-none ${inputCls}">${esc(rec.freeNote)}</textarea>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('');
+
+        main.innerHTML = `
+          <div class="space-y-3">
+            <div class="rounded-2xl border p-3.5 ${cardCls} flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold">Ders Bazlı Günlük Kayıt</h2>
+                <p class="text-xs ${mutedCls}">Soru, doğru/yanlış ve notlarını gir.</p>
+              </div>
+              <div class="text-right shrink-0">
+                <span class="text-base font-bold text-indigo-400">${metrics.totalSolvedAll}</span>
+                <span class="block text-[11px] ${mutedCls}">Toplam Soru</span>
+              </div>
+            </div>
+            ${listHtml}
+          </div>
+        `;
+      } else if (state.activeTab === 'analytics') {
+        const an = computeAnalytics();
+        main.innerHTML = `
+          <div class="space-y-4">
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="rounded-2xl border p-3.5 ${cardCls}">
+                <span class="text-xs ${mutedCls}">Kayıtlı Gün & Toplam Soru</span>
+                <div class="mt-1 flex items-baseline gap-2"><span class="text-2xl font-bold">${an.totalSolvedPeriod}</span><span class="text-xs ${mutedCls}">soru / ${an.sortedDates.length} gün</span></div>
+              </div>
+              <div class="rounded-2xl border p-3.5 ${cardCls}">
+                <span class="text-xs ${mutedCls}">Ortalama Uyum (Prog. / Hedef)</span>
+                <div class="mt-1 flex items-baseline gap-2"><span class="text-2xl font-bold text-indigo-400">%${an.avgSchedule}</span><span class="text-xs font-semibold text-emerald-400">/ %${an.avgTarget}</span></div>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <h3 class="text-sm font-bold mb-3">Öncelik Vermen Gereken Dersler</h3>
+              <div class="space-y-2.5">
+                ${an.prioritySubjects.map((s, idx) => `
+                  <div class="p-3 rounded-xl border flex items-center justify-between gap-3 ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+                    <div class="min-w-0">
+                      <div class="flex items-center gap-2"><span class="text-xs font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-400">#${idx + 1}</span><span class="font-bold text-sm">${s.name}</span></div>
+                      <p class="text-xs mt-1 ${mutedCls}">${s.struggleCount > 0 ? `${s.struggleCount} adet "anlamadım" kaydı var.` : (s.accuracy !== null && s.accuracy < 75 ? `Doğruluk %${s.accuracy} (hedef %75+).` : 'Günlük hedef tekrarı öncelikli.')}</p>
+                    </div>
+                    <button type="button" data-action="goto-subject" data-id="${s.id}" class="shrink-0 text-xs font-semibold px-3 py-2 rounded-lg bg-indigo-500/15 text-indigo-400">Çalış</button>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold">Programa Uyum & Uyku Eğilimi (%)</h3>
+                ${an.historySeries.length <= 1 ? '<button type="button" data-action="load-demo" class="text-[11px] font-semibold text-indigo-400 underline">Örnek Trend Gör</button>' : ''}
+              </div>
+              <div class="relative h-56 w-full"><canvas id="trendChartCanvas"></canvas></div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <h3 class="text-sm font-bold mb-3">Ders Bazlı Doğru & Yanlış Özeti</h3>
+              <div class="relative h-56 w-full"><canvas id="barChartCanvas"></canvas></div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <div class="flex items-center justify-between mb-3">
+                <h3 class="text-sm font-bold">"Anlamadım" & Eksik Konu Kayıtları</h3>
+                <span class="text-xs font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-400">${an.allStruggles.length} kayıt</span>
+              </div>
+              ${an.allStruggles.length > 0 ? `
+                <div class="space-y-2.5">
+                  ${an.allStruggles.map(item => `
+                    <div class="p-3 rounded-xl border ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+                      <div class="flex items-center justify-between gap-2 mb-1">
+                        <span class="text-xs font-bold text-rose-400">${esc(item.subjectName)}${item.topicName ? ` • ${esc(item.topicName)}` : ''}</span>
+                        <span class="text-[11px] ${mutedCls}">${formatShortDate(item.date)}</span>
+                      </div>
+                      <p class="text-xs leading-relaxed">${esc(item.text)}</p>
+                    </div>
+                  `).join('')}
+                </div>
+              ` : `<p class="text-xs ${mutedCls}">"Bunu Anlamadım" alanına yazdığın tüm eksikler burada otomatik toplanır.</p>`}
+            </div>
+          </div>
+        `;
+
+        // Chart.js grafiklerini çiz
+        const gridColor = isDark ? '#1e293b' : '#e2e8f0';
+        const tickColor = isDark ? '#94a3b8' : '#64748b';
+        const ctx1 = document.getElementById('trendChartCanvas').getContext('2d');
+        chartInstances.trend = new Chart(ctx1, {
+          type: 'line',
+          data: {
+            labels: an.historySeries.map(x => x.label),
+            datasets: [
+              { label: 'Program %', data: an.historySeries.map(x => x.schedulePct), borderColor: '#6366f1', backgroundColor: 'rgba(99,102,241,0.15)', fill: true, tension: 0.3 },
+              { label: 'Hedef %', data: an.historySeries.map(x => x.targetPct), borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.15)', fill: true, tension: 0.3 },
+              { label: 'Uyku %', data: an.historySeries.map(x => x.sleepPct), borderColor: '#a855f7', borderDash: [4, 4], fill: false, tension: 0.3 }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { min: 0, max: 100, grid: { color: gridColor }, ticks: { color: tickColor } }, x: { grid: { color: gridColor }, ticks: { color: tickColor } } },
+            plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+
+        const barSubjects = an.subjectStats.filter(s => s.solved > 0 || s.isCoreDailyTarget);
+        const ctx2 = document.getElementById('barChartCanvas').getContext('2d');
+        chartInstances.bar = new Chart(ctx2, {
+          type: 'bar',
+          data: {
+            labels: barSubjects.map(s => s.name.slice(0, 6)),
+            datasets: [
+              { label: 'Doğru', data: barSubjects.map(s => s.correct), backgroundColor: '#10b981' },
+              { label: 'Yanlış', data: barSubjects.map(s => s.wrong), backgroundColor: '#f43f5e' }
+            ]
+          },
+          options: {
+            responsive: true, maintainAspectRatio: false,
+            scales: { y: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor } }, x: { stacked: true, grid: { color: gridColor }, ticks: { color: tickColor } } },
+            plugins: { legend: { labels: { color: tickColor, boxWidth: 10, font: { size: 11 } } } }
+          }
+        });
+      } else if (state.activeTab === 'history') {
+        const an = computeAnalytics();
+        const cmpRec = state.days[state.compareDate] || createEmptyDayRecord(state.compareDate);
+        const cmpM = computeDayMetrics(cmpRec);
+        const rows = [
+          { label: 'Program Uyumu', a: `%${metrics.scheduleCompliance}`, b: `%${cmpM.scheduleCompliance}`, d: metrics.scheduleCompliance - cmpM.scheduleCompliance, u: '%' },
+          { label: 'Hedef Uyumu', a: `%${metrics.targetCompliance}`, b: `%${cmpM.targetCompliance}`, d: metrics.targetCompliance - cmpM.targetCompliance, u: '%' },
+          { label: 'Çözülen Soru', a: `${metrics.totalSolvedAll}`, b: `${cmpM.totalSolvedAll}`, d: metrics.totalSolvedAll - cmpM.totalSolvedAll, u: '' }
+        ];
+
+        main.innerHTML = `
+          <div class="space-y-4">
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <h3 class="text-sm font-bold mb-3">Geçmiş Günle Kıyasla</h3>
+              <div class="grid grid-cols-2 gap-2.5 mb-4">
+                <div class="p-2.5 rounded-xl border ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+                  <span class="block text-[10px] uppercase font-bold ${mutedCls}">Seçili Gün</span>
+                  <span class="text-xs font-bold block mt-0.5">${formatShortDate(state.selectedDate)}</span>
+                </div>
+                <div class="p-2.5 rounded-xl border ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'}">
+                  <span class="block text-[10px] uppercase font-bold ${mutedCls}">Kıyaslanan Gün</span>
+                  <input id="compareDateInput" type="date" value="${state.compareDate}" class="w-full text-xs font-bold bg-transparent mt-0.5 focus:outline-none" />
+                </div>
+              </div>
+              <div class="space-y-2">
+                ${rows.map(r => `
+                  <div class="flex items-center justify-between p-2.5 rounded-xl ${subtleCls}">
+                    <span class="text-xs font-semibold">${r.label}</span>
+                    <div class="flex items-center gap-2 text-xs">
+                      <span class="font-bold">${r.a}</span><span class="${mutedCls}">vs ${r.b}</span>
+                      <span class="font-bold px-1.5 py-0.5 rounded ${r.d > 0 ? 'bg-emerald-500/20 text-emerald-400' : r.d < 0 ? 'bg-rose-500/20 text-rose-400' : 'bg-slate-500/20 text-slate-400'}">${r.d > 0 ? '+' + r.d + r.u : r.d + r.u}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls}">
+              <h3 class="text-sm font-bold mb-3">Tüm Kayıtlı Günler (${an.sortedDates.length})</h3>
+              <div class="space-y-2 max-h-60 overflow-y-auto pr-1">
+                ${[...an.sortedDates].reverse().map(dStr => {
+                  const rec = state.days[dStr];
+                  const m = computeDayMetrics(rec);
+                  return `
+                    <button type="button" data-action="select-history-day" data-date="${dStr}" class="w-full p-3 rounded-xl border flex items-center justify-between text-left ${dStr === state.selectedDate ? 'border-indigo-500 bg-indigo-500/10' : (isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50')}">
+                      <div>
+                        <span class="text-xs font-bold block">${formatTurkishDate(dStr)}</span>
+                        <span class="text-[11px] ${mutedCls}">${rec.mode === 'weekday' ? 'Hafta İçi (AYT)' : 'Hafta Sonu (TYT)'} • ${m.totalSolvedAll} soru</span>
+                      </div>
+                      <div class="text-right">
+                        <span class="text-xs font-bold text-indigo-400 block">%${m.scheduleCompliance} Prog.</span>
+                        <span class="text-[11px] text-emerald-400">%${m.targetCompliance} Hedef</span>
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <div class="rounded-2xl border p-4 ${cardCls} space-y-2.5">
+              <h3 class="text-sm font-bold">Yedekleme & Veri Yönetimi</h3>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" data-action="export-json" class="min-h-[44px] px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold">Yedek İndir (JSON)</button>
+                <label class="min-h-[44px] px-3 py-2 rounded-xl border border-indigo-500/40 bg-indigo-500/10 text-indigo-400 text-xs font-semibold flex items-center justify-center cursor-pointer">
+                  Yedek Yükle
+                  <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+                </label>
+                <button type="button" data-action="load-demo" class="min-h-[44px] px-3 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold">Örnek Veri Yükle</button>
+                <button type="button" data-action="open-reset" class="min-h-[44px] px-3 py-2 rounded-xl bg-rose-500/15 text-rose-400 border border-rose-500/30 text-xs font-semibold">Verileri Sıfırla</button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      if (window.lucide) window.lucide.createIcons();
+    }
+
+    // =========================================================================
+    // OLAY DİNLEYİCİLERİ
+    // =========================================================================
+    document.getElementById('themeToggleBtn').addEventListener('click', () => {
+      state.theme = state.theme === 'dark' ? 'light' : 'dark';
+      saveState();
+      render();
+    });
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      state.selectedDate = shiftDate(state.selectedDate, -1);
+      render();
+    });
+
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      state.selectedDate = shiftDate(state.selectedDate, 1);
+      render();
+    });
+
+    document.getElementById('datePickerInput').addEventListener('change', (e) => {
+      if (e.target.value) { state.selectedDate = e.target.value; render(); }
+    });
+
+    document.getElementById('todayJumpBtn').addEventListener('click', () => {
+      state.selectedDate = todayISO;
+      render();
+    });
+
+    document.querySelectorAll('.nav-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        render();
+      });
+    });
+
+    document.getElementById('cancelResetBtn').addEventListener('click', () => {
+      document.getElementById('resetModal').classList.add('hidden');
+    });
+
+    document.getElementById('confirmResetBtn').addEventListener('click', () => {
+      state.days = { [todayISO]: createEmptyDayRecord(todayISO) };
+      state.selectedDate = todayISO;
+      saveState();
+      document.getElementById('resetModal').classList.add('hidden');
+      showToast('Tüm veriler sıfırlandı');
+      render();
+    });
+
+    const mainEl = document.getElementById('mainContent');
+
+    mainEl.addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const day = getCurrentDay();
+
+      if (action === 'toggle-block') {
+        const id = btn.dataset.id;
+        day.completedBlocks[id] = !day.completedBlocks[id];
+        saveState();
+        render();
+      } else if (action === 'set-mode') {
+        day.mode = btn.dataset.mode;
+        saveState();
+        showToast(day.mode === 'weekday' ? 'Hafta İçi (AYT) moduna geçildi' : 'Hafta Sonu (TYT) moduna geçildi');
+        render();
+      } else if (action === 'goto-subject') {
+        state.expandedSubjectId = btn.dataset.id;
+        state.activeTab = 'subjects';
+        render();
+      } else if (action === 'toggle-subject') {
+        const id = btn.dataset.id;
+        state.expandedSubjectId = state.expandedSubjectId === id ? null : id;
+        render();
+      } else if (action === 'toggle-topic') {
+        const id = btn.dataset.id;
+        day.subjects[id].topicStudied = !day.subjects[id].topicStudied;
+        saveState();
+        render();
+      } else if (action === 'adj-num') {
+        const id = btn.dataset.id, field = btn.dataset.field, delta = Number(btn.dataset.delta);
+        const rec = day.subjects[id];
+        rec[field] = Math.max(0, (Number(rec[field]) || 0) + delta);
+        if ((field === 'correct' || field === 'wrong') && (Number(rec.correct) + Number(rec.wrong) > Number(rec.solved))) {
+          rec.solved = Number(rec.correct) + Number(rec.wrong);
+        }
+        saveState();
+        render();
+      } else if (action === 'set-target-q') {
+        const id = btn.dataset.id, val = Number(btn.dataset.val);
+        day.subjects[id].solved = val;
+        saveState();
+        render();
+      } else if (action === 'load-demo') {
+        generateSampleHistory();
+      } else if (action === 'open-reset') {
+        document.getElementById('resetModal').classList.remove('hidden');
+      } else if (action === 'select-history-day') {
+        state.selectedDate = btn.dataset.date;
+        state.activeTab = 'today';
+        render();
+      } else if (action === 'export-json') {
+        const blob = new Blob([JSON.stringify({ days: state.days, theme: state.theme }, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `yks_takip_yedek_${todayISO}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast('Yedek dosyası indirildi');
+      }
+    });
+
+    mainEl.addEventListener('input', (e) => {
+      const target = e.target;
+      const day = getCurrentDay();
+      if (target.id === 'wakeTimeInput') {
+        day.wakeTime = target.value;
+        saveState();
+        render();
+      } else if (target.id === 'sleepTimeInput') {
+        day.sleepTime = target.value;
+        saveState();
+        render();
+      } else if (target.dataset.subjInput) {
+        day.subjects[target.dataset.subjInput][target.dataset.field] = target.value;
+        saveState();
+      } else if (target.dataset.subjNum) {
+        const id = target.dataset.subjNum, field = target.dataset.field;
+        const rec = day.subjects[id];
+        rec[field] = Math.max(0, parseInt(target.value || '0', 10));
+        if ((field === 'correct' || field === 'wrong') && (Number(rec.correct) + Number(rec.wrong) > Number(rec.solved))) {
+          rec.solved = Number(rec.correct) + Number(rec.wrong);
+        }
+        saveState();
+      }
+    });
+
+    mainEl.addEventListener('change', (e) => {
+      if (e.target.id === 'compareDateInput' && e.target.value) {
+        state.compareDate = e.target.value;
+        render();
+      } else if (e.target.id === 'importJsonInput' && e.target.files[0]) {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          try {
+            const parsed = JSON.parse(ev.target.result);
+            if (parsed && parsed.days) {
+              state.days = parsed.days;
+              saveState();
+              showToast('Yedek başarıyla geri yüklendi');
+              render();
+            }
+          } catch (err) {
+            showToast('Geçersiz yedek dosyası');
+          }
+        };
+        reader.readAsText(e.target.files[0]);
+      }
+    });
+
+    loadState();
+    render();
+  </script>
+</body>
+</html>
